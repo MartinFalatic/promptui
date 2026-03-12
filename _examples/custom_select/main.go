@@ -4,8 +4,24 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/chzyer/readline"
 	"github.com/manifoldco/promptui"
 )
+
+type noBellStdout struct{}
+
+func (n *noBellStdout) Write(p []byte) (int, error) {
+	if len(p) == 1 && p[0] == readline.CharBell {
+		return 0, nil
+	}
+	return readline.Stdout.Write(p)
+}
+
+func (n *noBellStdout) Close() error {
+	return readline.Stdout.Close()
+}
+
+var NoBellStdout = &noBellStdout{}
 
 type pepper struct {
 	Name     string
@@ -27,11 +43,13 @@ func main() {
 		{Name: "Dragon’s Breath", HeatUnit: 855000, Peppers: 9},
 	}
 
+	// \U0001F955 = carrot emoji
+	// \U00002764\U0000FE0F = heart (red) emoji
 	templates := &promptui.SelectTemplates{
 		Label:    "{{ . }}?",
-		Active:   "\U0001F336 {{ .Name | cyan }} ({{ .HeatUnit | red }})",
+		Active:   "\U0001F336\U0000FE0F {{ .Name | cyan }} ({{ .HeatUnit | red }})",
 		Inactive: "  {{ .Name | cyan }} ({{ .HeatUnit | red }})",
-		Selected: "\U0001F336 {{ .Name | red | cyan }}",
+		Selected: "\U00002764\U0000FE0F {{ .Name | red | cyan }}",
 		Details: `
 --------- Pepper ----------
 {{ "Name:" | faint }}	{{ .Name }}
@@ -51,8 +69,9 @@ func main() {
 		Label:     "Spicy Level",
 		Items:     peppers,
 		Templates: templates,
-		Size:      4,
+		Size:      10,
 		Searcher:  searcher,
+		Stdout:    NoBellStdout,
 	}
 
 	i, _, err := prompt.Run()
